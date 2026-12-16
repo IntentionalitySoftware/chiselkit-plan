@@ -105,5 +105,5 @@ export function indexCalendar(calendar: Calendar, zones: ZoneRules) {
     return iso(localEnd - (workEnd - work)) + formatOffset(offset);
   }
 
-  return { available, stamp };
+  return { available, stamp, intervals };
 }
