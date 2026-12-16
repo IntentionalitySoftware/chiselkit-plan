@@ -1,0 +1,11 @@
+{
+  "name": "chiselkit-plan",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit && node checks/check.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}
