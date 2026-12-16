@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "tsc --noEmit && node checks/check.mjs"
+    "check": "tsc --noEmit && node checks/check.mjs",
+    "check:stage2": "tsc --noEmit && node checks/stage2.mjs && node checks/portability.mjs"
   },
   "devDependencies": {
     "typescript": "5.9.3"
