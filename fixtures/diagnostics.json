@@ -1,0 +1,69 @@
+[
+  {
+    "name":"cycle", "calendar":"tiny",
+    "tasks":[{"id":"design","duration":1},{"id":"build","duration":1},{"id":"approve","duration":0}],
+    "links":[
+      {"id":"z-loop","from":"design","to":"build","type":"FS","lag":0},
+      {"id":"a-loop","from":"design","to":"build","type":"SS","lag":0},
+      {"id":"feedback","from":"build","to":"design","type":"SS","lag":0},
+      {"id":"go","from":"approve","to":"build","type":"FS","lag":0}
+    ],
+    "expected":{"error":"Cycle","tasks":["build","design","build"],"links":["feedback","a-loop"]}
+  },
+  {
+    "name":"self", "calendar":"tiny", "tasks":[{"id":"a","duration":0}],
+    "links":[{"id":"self","from":"a","to":"a","type":"FS","lag":0}],
+    "expected":{"error":"Cycle","tasks":["a","a"],"links":["self"]}
+  },
+  {
+    "name":"missing", "calendar":"tiny", "tasks":[{"id":"b","duration":1}],
+    "links":[{"id":"dep","from":"a","to":"b","type":"FS","lag":0}],
+    "expected":{"error":"MissingTask","link":"dep","task":"a"}
+  },
+  {
+    "name":"duplicate", "calendar":"tiny", "tasks":[{"id":"a","duration":1},{"id":"a","duration":2}],
+    "links":[], "expected":{"error":"DuplicateTask","id":"a"}
+  },
+  {
+    "name":"duplicate-link", "calendar":"tiny", "tasks":[{"id":"a","duration":1},{"id":"b","duration":2}],
+    "links":[{"id":"x","from":"a","to":"b","type":"SS","lag":0},{"id":"x","from":"a","to":"b","type":"FF","lag":0}],
+    "expected":{"error":"DuplicateLink","id":"x"}
+  },
+  {
+    "name":"bad-duration", "calendar":"tiny", "tasks":[{"id":"a","duration":-1}],
+    "links":[], "expected":{"error":"InvalidTask","id":"a"}
+  },
+  {
+    "name":"fractional-lag", "calendar":"tiny", "tasks":[{"id":"a","duration":1},{"id":"b","duration":2}],
+    "links":[{"id":"x","from":"a","to":"b","type":"FS","lag":0.5}],
+    "expected":{"error":"InvalidLink","id":"x"}
+  },
+  {
+    "name":"extend", "calendar":"tiny", "tasks":[{"id":"a","duration":17}],
+    "links":[], "expected":{"error":"WindowExceeded","needed":17,"available":16}
+  },
+  {
+    "name":"overflow", "calendar":"tiny", "tasks":[{"id":"a","duration":10,"floor":9007199254740991}],
+    "links":[], "expected":{"error":"MinuteOverflow"}
+  },
+  {
+    "name":"holiday-only", "calendar":"closed", "tasks":[], "links":[],
+    "expected":{"error":"NoWork"}
+  },
+  {
+    "name":"double-booked", "calendar":"overlap", "tasks":[], "links":[],
+    "expected":{"error":"InvalidCalendar","field":"week"}
+  },
+  {
+    "name":"fall-back", "calendar":"fall", "tasks":[], "links":[],
+    "expected":{"error":"InvalidWallTime","local":"2026-11-01T01:30","reason":"ambiguous"}
+  },
+  {
+    "name":"spring-forward", "calendar":"gap", "tasks":[], "links":[],
+    "expected":{"error":"InvalidWallTime","local":"2026-03-08T02:30","reason":"missing"}
+  },
+  {
+    "name":"transition-in-shift", "calendar":"transition", "tasks":[], "links":[],
+    "expected":{"error":"InvalidWallTime","local":"2026-03-08T00:00","reason":"transition"}
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "python": [
+    3,
+    13,
+    11
+  ],
+  "tzdb": "2026f",
+  "zones": {
+    "America/Chicago": "feba326ebe88eac20017a718748c46c68469a1e7f5e7716dcb8f1d43a6e6f686",
+    "UTC": "8b85846791ab2c8a5463c83a5be3c043e2570d7448434d41398969ed47e3e6f2"
+  },
+  "files": {
+    "CONTRACT.md": "4f49c3c3042d71b9848fb0d4ed62d794f06bcf36c96c85d14d1940a43760bc4d",
+    "DEVIATIONS.md": "e0d09b6158c6efc967c6645d44afb4a1aa3a9fe0409f7eea048c703c54be0876",
+    "LICENSES.md": "f2f4ee47db0478b3bbedb55f736e7f94735f4f862bda98fa8c199ab4b2908bd3",
+    "PROFILES.md": "b99e7fa453d0a88e1388414d9ed1914d945e89d87f4f24e5db0bd02ae9fa5a12",
+    "fixtures/calendars.json": "6c1bd589f83b800315b47d33d56f5d9b86b1b552ab6bc96b3e1838b58a0a75bc",
+    "fixtures/diagnostics.json": "54220ac9c1426d2870c213177d24fd344187384aa2420ba7e39f61ebd3e44e47",
+    "fixtures/release.json": "7e8a95d453efc3e3ffe375275f47d2f563e85aaa293c7d5e7580225cc5b1c283",
+    "fixtures/schedules.json": "0b319abebb8a47f859e9ba18d9f180d34265e4f7d6da65b349b4eecf2643e7e3",
+    "fixtures/seeds.json": "666426a0ecebca080342f7e32a98c2b4a8e2312f801eab5d03d326ed2e31a6a8",
+    "reference.py": "7d60ae512021d5cc7a747a63190802a081c07693bfe9111753365c0cd3cf3e8a",
+    "verify.py": "92e344a369a492ab425446e94e9ce385d490db9f45b8b2868a5a64fdc14e72f6"
+  }
+}
