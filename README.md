@@ -40,3 +40,9 @@ zone or network. See [the contract](CONTRACT.md), [interchange profiles](PROFILE
 - Reversing input order must not change output. Three deliberately wrong
   results must fail the same full-value comparison as the normal run. These
   are checker controls, not comparisons to any product implementation.
+
+## License
+
+Licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE)
+at your option. © 2026 Intentionality Software. See the
+[license inventory](LICENSES.md) for third-party terms.
