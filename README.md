@@ -1,48 +1,219 @@
-# ChiselKit Plan · stage 0
+# ChiselKit Plan
 
-This is the **specification and test reference**, not a scheduler for deployment.
-No product code or external services. From this directory:
+**If Design slips five days, what happens to the ship date, and why?**
+
+That is the question a project manager asks in a status meeting, and the one
+an AI agent has to answer before it touches a plan. Most tools will move some
+bars and show you a new date. Plan aims to give the exact new date, the reason
+for it, and an edit you can undo.
+
+ChiselKit Plan is a small, deterministic project-scheduling engine in
+TypeScript. It has no UI and no server, and it never reads the system clock.
+It comes with a written scheduling contract and an independent Python
+reference that it is checked against.
+
+> **Status: early and paused.** The scheduling contract, the kernel and the
+> editing layer exist and are checked. There is no hosted service, no published
+> package, no file import or export and no UI. Development is paused for now.
+> Details are under [What exists today](#what-exists-today).
+
+## A worked example
+
+This is the repository's permanent demo. The answers below are fixed in
+[`checks/demo.mjs`](checks/demo.mjs) and checked by `npm run check:stage2`.
+The same release plan also appears as a stage 0 fixture.
+
+The team works 09:00–17:00, Monday to Friday, in Chicago, and the project starts
+Monday 5 January 2026. Durations are in working minutes, and a working day is
+480 minutes.
+
+| Task | Duration | Depends on |
+| --- | --- | --- |
+| Design | 3 days (1,440 min) | – |
+| Build | 4 days (1,920 min) | Design |
+| Procurement | 9 days (4,320 min) | – |
+| Ship | milestone | Build and Procurement |
+
+**Before.** Ship lands at **17:00 on Thursday 15 January**. Procurement is the
+critical path, at nine days long. Design → Build takes only seven days, so
+Design and Build each have two days (960 minutes) of float.
+
+**The slip.** On a forked scenario, Design is told it cannot start until five
+working days in (a floor of 2,400 minutes, which is Monday 12 January). Its
+duration does not change.
+
+**After.** Ship moves to **17:00 on Tuesday 20 January**. That is three working
+days (1,440 minutes) later, not five. Two of the five days were absorbed by
+Design and Build's float.
+
+- Procurement goes from 0 to 1,440 minutes of float. It is no longer critical.
+- The critical path changes to **Design → Build → Ship**. The ChangeSet
+  reports the change: `design` and `build` added, `procure` removed, and links
+  `design-build` and `build-ship` replacing `procure-ship`.
+- `trace("Ship")` names its driver (the `build-ship` link) and the controlling
+  chain `design → build → ship`.
+- Applying the scenario back to the original plan is one edit, and its undo
+  restores the original digest exactly. If someone edits Procurement in the
+  meantime, the same patch is refused with `Conflict` and is not merged
+  silently.
+- Compared with the `approved` baseline captured before the slip, the finish
+  variance is +1,440 working minutes.
+
+The [contract](CONTRACT.md#permanent-acceptance-example) states the same
+example in working minutes.
+
+## What exists today
+
+- **A locked scheduling contract.** [CONTRACT.md](CONTRACT.md) defines the
+  input, the working-time and civil-time rules, the FS/SS/FF/SF links with
+  signed lags, start-no-earlier-than floors, early and late dates, total and
+  free float, drivers and ties, and typed diagnostics (cycles, invalid
+  calendars, a schedule that does not fit the window). It covers one project
+  with one calendar, without resource leveling or actuals. `lock.json` pins its
+  SHA-256 together with the fixtures and the reference.
+- **An independent Python reference.** [`reference.py`](reference.py) works out
+  each schedule by repeated repair. Separately, [`verify.py`](verify.py)
+  enumerates every eligible start combination on a 16-slot calendar for a
+  handwritten example and 64 seeded tiny networks. Both use only the standard
+  library.
+- **A TypeScript scheduling kernel** ([STAGE1.md](STAGE1.md)): `schedule(plan,
+  modernZones())` in [`src/schedule.ts`](src/schedule.ts). Its complete output
+  is compared with the reference on 22 handwritten cases, 250 seeded networks
+  and 11 boundary probes, in four input orders.
+- **Editing, history and what-if** ([STAGE2.md](STAGE2.md)):
+  - an authored plan with groups, keys and titles
+  - 13 semantic edits, including `addTask`, `updateTask`, `addLink`,
+    `setOverride` and `captureBaseline`
+  - a ChangeSet for every accepted batch, with an inverse for undo and replay
+  - baselines and baseline comparison
+  - scenario fork, compare and apply-back with conflict detection
+  - `describe` (within a byte budget), `trace` and `verifyIntegrity`
+
+  Five seeds × 40 generated batches of plausible edits are checked against the
+  reference and an independent shadow model after every batch.
+- **A JSON command line**: one request on standard input, one canonical JSON
+  line on standard output. The same 39-response transcript is byte-identical
+  in Node (in-process and CLI), Bun (in-process and CLI), TypeScript-emitted JS,
+  `workerd` and headless Chrome.
+
+## What does not exist
+
+- No hosted service, Worker deployment or UI.
+- No published npm package. `package.json` is private. Code is imported
+  from `src/` in a clone.
+- No file import or export. [PROFILES.md](PROFILES.md) specifies Microsoft
+  Project XML, iCalendar and CSV profiles, but none is implemented.
+- One calendar per plan, and no task calendars, resources or actuals.
+- Only two time zones: UTC, and America/Chicago under the rules in force since
+  2007. Earlier Chicago dates are rejected; they are not guessed.
+- No measured production limits. Plan is tested on small plans. The one
+  informal timing in [STAGE2.md](STAGE2.md#limits) is a single local Node run.
+- Plan is shaped to sit behind
+  [ChiselKit Brain](https://github.com/IntentionalitySoftware/chiselkit-brain)
+  as a backend adapter. The adapter types are declared locally and Brain is not
+  imported.
+
+## Try it
+
+You need:
+
+- **Node 24.** It runs the `.ts` sources directly. STAGE1.md records 24.24.0;
+  24.22.3 also passes.
+- **CPython exactly 3.13.11** as `python3` on your `PATH`. The checks call
+  `python3`, and the verifier refuses any other version. One way to get it is
+  `uv python install 3.13.11`, then put that interpreter first on `PATH` as
+  `python3`.
+- **tzdb 2026f.** The verifier reads `/usr/share/zoneinfo`. It needs the
+  `UTC` and `America/Chicago` files to match the SHA-256 values in
+  [`lock.json`](lock.json), and a `+VERSION` file reading `2026f`. macOS ships
+  that file. Ubuntu's tzdata 2026f package has matching zone bytes but no
+  `+VERSION` file, so there the check stops at the version assertion until you
+  supply one. For example, you can bind-mount a copy of the directory with
+  bubblewrap. The verifier never fetches data or rewrites the lock.
+
+From the repository root:
 
 ```sh
-python3 -IB verify.py
+npm ci --ignore-scripts --no-audit --no-fund --cache .npm-cache  # installs TypeScript 5.9.3 only
+python3 -IB verify.py      # stage 0: contract, fixtures and exhaustive reference
+npm run check              # stage 1: kernel against the reference
+npm run check:stage2       # stage 2: edits, history, scenarios, demo, portability
 ```
 
-The offline check requires CPython 3.13.11 and the locked macOS 2026f TZif
-files. It uses one process, the standard library and no host clock, default
-zone or network. See [the contract](CONTRACT.md), [interchange profiles](PROFILES.md),
-[license inventory](LICENSES.md) and [deviation register](DEVIATIONS.md).
+`check:stage2` ends with the portability run. Bun, `workerd` and Chrome are
+optional there. Any runtime that is not found is reported as skipped, not
+failed. To include them, set `BUN`, `WORKERD` and `CHROME` to their binaries.
+Bun is also found on `PATH`. Without `CHROME`, only the macOS install path
+is checked.
 
-## What the check establishes
+To print the worked example yourself:
 
-- `lock.json` pins the Python version, tzdb release and SHA-256 of both TZif
-  files, reference, checker, normative documents, fixture data and committed
-  seeds. The verifier loads only those exact zone bytes. If macOS updates
-  tzdb, restore the pinned environment or review a deliberate lock update;
-  the verifier never fetches data or rewrites a lock or answer.
-- `fixtures/` contains handwritten plan inputs and full comparison values.
-  Replace each `calendar` key by its entry from `calendars.json`, add
-  `version: 1` and omit `name` and `expected` to get a normalized input.
-  `release.json` changes only Design's floor. `schedules.json` covers the
-  working-time boundaries, link types, ties and float. `diagnostics.json`
-  includes closed cycle witnesses and rejected calendars.
-- `reference.py` materializes each slot. It starts every task at its lower
-  bound, shifts both endpoints of a violating successor forward and repeats
-  until stable. To find latest dates it starts every finish at project finish,
-  shifts violating predecessors back and repeats. Each repair is forced by
-  a bound and on a DAG propagation terminates. DFS only reports cycles;
-  scheduling uses neither topological passes nor a cumulative interval index.
-- Independently, `verify.py` enumerates **every** floor- and window-eligible
-  start combination on a 16-slot calendar for a handwritten example and 64
-  seeded tiny networks. It filters by endpoint inequalities, minimizes finish
-  and checks simultaneous earliest/latest feasibility. For free float, only
-  the task in question may move. This verifies the minute math, not the
-  civil-time conversion; the latter has explicit handwritten answers.
-- Reversing input order must not change output. Three deliberately wrong
-  results must fail the same full-value comparison as the normal run. These
-  are checker controls, not comparisons to any product implementation.
+```sh
+node --input-type=module -e '
+import { demo } from "./checks/demo.mjs";
+import { modernZones } from "./src/zones.ts";
+const r = demo(modernZones());
+console.log(r.comparison, r.applied.critical, r.trace.chain);'
+```
+
+To call the command line directly, send one JSON request. This one starts from
+an empty plan with the demo calendar and adds the four tasks:
+
+```sh
+node src/cli.ts <<'EOF'
+{"command":"apply",
+ "state":{"format":"chiselkit-plan/1","id":"release","tasks":[],"links":[],"baselines":[],
+  "calendar":{"zone":"America/Chicago","start":"2026-01-05T09:00","until":"2026-01-24",
+   "minutesPerDay":480,"overrides":{},
+   "week":[[[540,1020]],[[540,1020]],[[540,1020]],[[540,1020]],[[540,1020]],[],[]]}},
+ "edits":[{"op":"addTask","id":"design","duration":1440,"title":"Design"},
+  {"op":"addTask","id":"build","duration":1920,"title":"Build"},
+  {"op":"addTask","id":"procure","duration":4320,"title":"Procurement"},
+  {"op":"addTask","id":"ship","duration":0,"title":"Ship"},
+  {"op":"addLink","from":"design","to":"build"},
+  {"op":"addLink","from":"build","to":"ship"},
+  {"op":"addLink","from":"procure","to":"ship"}]}
+EOF
+```
+
+The reply is `{"ok":true,"value":{"changes":…,"state":…}}`, and
+`changes.finish.after` is `[4320,"2026-01-15T17:00-06:00"]`. Pass the returned
+`state` to the next request. The other commands are `schedule`, `normalize`,
+`digest`, `describe`, `trace`, `verify`, `fork`, `compareBaseline`,
+`compareScenario`, `scenarioPatch` and `transition` (see
+[`src/service.ts`](src/service.ts)). Failures come back as typed JSON, for
+example `{"code":"Cycle",…,"ok":false}`.
+
+## Documents
+
+- [CONTRACT.md](CONTRACT.md): the normative scheduling contract.
+- [STAGE1.md](STAGE1.md): the kernel, its checks and review points.
+- [STAGE2.md](STAGE2.md): the authored plan, edits, ChangeSets, baselines,
+  scenarios, the CLI and portability.
+- [PROFILES.md](PROFILES.md): planned interchange profiles (spec only).
+- [DEVIATIONS.md](DEVIATIONS.md): how discrepancies are recorded. None is
+  open.
+- [LICENSES.md](LICENSES.md): provenance and third-party terms.
 
 ## License
 
 Licensed under either of [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE)
-at your option. © 2026 Intentionality Software. See the
-[license inventory](LICENSES.md) for third-party terms.
+at your option. © 2026 Intentionality Software. Nothing is forked or vendored
+from another project. The only development dependency is TypeScript 5.9.3
+(Apache-2.0). See the [license inventory](LICENSES.md) for third-party terms.
+
+---
+
+## ChiselKit
+
+ChiselKit is a family of headless, deterministic document and tool engines built for both AI agents and people:
+
+- [ChiselKit Brain](https://github.com/IntentionalitySoftware/chiselkit-brain) — Optional TypeScript runtime for journals, snapshots, undo, and external jobs.
+- [ChiselKit Calendar](https://github.com/IntentionalitySoftware/chiselkit-calendar) — Headless RFC 5545 calendar, recurrence, time-zone, and slot-finding engine.
+- [ChiselKit Deck](https://github.com/IntentionalitySoftware/chiselkit-deck) — Early prototypes for measured-fit slide layouts and editable PPTX/PDF export.
+- [ChiselKit Diagram](https://github.com/IntentionalitySoftware/chiselkit-diagram) — Feasibility research and plan for semantic graph editing and layout.
+- [ChiselKit Doc](https://github.com/IntentionalitySoftware/chiselkit-doc) — Headless Word and Markdown review engine with proposals and replay.
+- [ChiselKit Ledger](https://github.com/IntentionalitySoftware/chiselkit-ledger) — Phase 0 contract and verified fixtures for double-entry accounting.
+- [ChiselKit Plan](https://github.com/IntentionalitySoftware/chiselkit-plan) — Stage 0 specification and verified reference for project scheduling.
+- [ChiselKit Sheet](https://github.com/IntentionalitySoftware/chiselkit-sheet) — Headless Rust/WASM spreadsheet engine compatible with Excel formulas.
+- [ChiselKit Video](https://github.com/IntentionalitySoftware/chiselkit-video) — Headless timeline editor prototype with deterministic render planning.
