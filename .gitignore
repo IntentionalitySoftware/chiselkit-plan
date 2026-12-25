@@ -2,3 +2,4 @@
 /.npm-cache/
 /.tools/
 /.build/
+/worker/node_modules/
