@@ -12,10 +12,10 @@ TypeScript. It has no UI and no server, and it never reads the system clock.
 It comes with a written scheduling contract and an independent Python
 reference that it is checked against.
 
-> **Status: early and paused.** The scheduling contract, the kernel and the
-> editing layer exist and are checked. There is no hosted service, no published
-> package, no file import or export and no UI. Development is paused for now.
-> Details are under [What exists today](#what-exists-today).
+> **Status: early.** The scheduling contract, the kernel, the editing layer
+> and typed CSV import and export exist and are checked. There is no hosted
+> service, no published package and no UI. Details are under
+> [What exists today](#what-exists-today).
 
 ## A worked example
 
@@ -91,23 +91,52 @@ example in working minutes.
 
   Five seeds × 40 generated batches of plausible edits are checked against the
   reference and an independent shadow model after every batch.
+- **Typed CSV import and export** ([STAGE3.md](STAGE3.md)): a tasks table
+  with durations in explicit units (`3d`, `4h`, `90m`), start-no-earlier-than
+  offsets or dates, parents, and a predecessors column such as
+  `design, build FS+2d, qa SS-4h`, or a separate links table keyed by link ID.
+  - an import is validated whole and previewed first: tasks and links to add,
+    change and remove, and typed problems with row, column and cell (cycles
+    named by task, missing predecessors, duplicate IDs, unreadable durations
+    or lags, ambiguous references)
+  - applying it is one undoable edit through the stage 2 edit path, refused
+    with `Conflict` if the plan changed since the preview
+  - re-importing an edited export updates by stable ID; rows absent from the
+    file are kept unless you opt in with `removeMissing`
+  - the export adds read-only early/late instants, total and free float and
+    critical flags, and protects cells a spreadsheet would evaluate or
+    reformat (`=`, `+`, `-`, `@`, `007`, `1e5`, dates, `TRUE`) so that they
+    round-trip
+
+  An independent Python harness checks the RFC 4180 output, decodes it
+  separately, damages it as spreadsheets do (BOM, LF, quoting, column order,
+  header spelling, blank rows and columns, semicolons) and compares seeded
+  edited re-imports with the locked reference. When LibreOffice is
+  installed, 121 plans are also opened and saved by it and re-import with no
+  changes.
 - **A JSON command line**: one request on standard input, one canonical JSON
-  line on standard output. The same 39-response transcript is byte-identical
-  in Node (in-process and CLI), Bun (in-process and CLI), TypeScript-emitted JS,
-  `workerd` and headless Chrome.
+  line on standard output. The same 48-response transcript, including CSV
+  export, preview and import, is byte-identical in Node (in-process and CLI),
+  Bun (in-process and CLI), TypeScript-emitted JS, `workerd` and headless
+  Chrome.
 
 ## What does not exist
 
 - No hosted service, Worker deployment or UI.
 - No published npm package. `package.json` is private. Code is imported
   from `src/` in a clone.
-- No file import or export. [PROFILES.md](PROFILES.md) specifies Microsoft
-  Project XML, iCalendar and CSV profiles, but none is implemented.
+- No Microsoft Project XML or iCalendar import or export. CSV is the only
+  file format. [PROFILES.md](PROFILES.md) is the original stage 0 profile
+  spec. Its CSV section is replaced by [STAGE3.md](STAGE3.md) and the other
+  two profiles are not implemented.
+- CSV round trips are tested with LibreOffice and a model of spreadsheet
+  coercion, not with Excel or Google Sheets.
 - One calendar per plan, and no task calendars, resources or actuals.
 - Only two time zones: UTC, and America/Chicago under the rules in force since
   2007. Earlier Chicago dates are rejected; they are not guessed.
-- No measured production limits. Plan is tested on small plans. The one
-  informal timing in [STAGE2.md](STAGE2.md#limits) is a single local Node run.
+- No measured production limits. Plan is tested on small plans. The informal
+  timings in [STAGE2.md](STAGE2.md#limits) and [STAGE3.md](STAGE3.md) are
+  single local Node runs. CSV imports are capped at 10,000 rows per table.
 - Plan is shaped to sit behind
   [ChiselKit Brain](https://github.com/IntentionalitySoftware/chiselkit-brain)
   as a backend adapter. The adapter types are declared locally and Brain is not
@@ -128,8 +157,10 @@ You need:
   [`lock.json`](lock.json), and a `+VERSION` file reading `2026f`. macOS ships
   that file. Ubuntu's tzdata 2026f package has matching zone bytes but no
   `+VERSION` file, so there the check stops at the version assertion until you
-  supply one. For example, you can bind-mount a copy of the directory with
-  bubblewrap. The verifier never fetches data or rewrites the lock.
+  supply one. `checks/linux-tzdb.sh <command>` does that with bubblewrap: it
+  bind-mounts a copy of the directory with `+VERSION` added, and refuses
+  unless the `tzdata` package is 2026f. The verifier never fetches data or
+  rewrites the lock.
 
 From the repository root:
 
@@ -138,7 +169,13 @@ npm ci --ignore-scripts --no-audit --no-fund --cache .npm-cache  # installs Type
 python3 -IB verify.py      # stage 0: contract, fixtures and exhaustive reference
 npm run check              # stage 1: kernel against the reference
 npm run check:stage2       # stage 2: edits, history, scenarios, demo, portability
+npm run check:stage3       # stage 3: CSV import and export
 ```
+
+On Ubuntu, prefix the Python-backed checks with the helper, for example
+`checks/linux-tzdb.sh npm run check:stage3`. `check:stage3` also runs a
+LibreOffice round trip when `soffice` is on `PATH` (or `SOFFICE` is set), and
+skips it otherwise.
 
 `check:stage2` ends with the portability run. Bun, `workerd` and Chrome are
 optional there. Any runtime that is not found is reported as skipped, not
@@ -180,9 +217,10 @@ The reply is `{"ok":true,"value":{"changes":…,"state":…}}`, and
 `changes.finish.after` is `[4320,"2026-01-15T17:00-06:00"]`. Pass the returned
 `state` to the next request. The other commands are `schedule`, `normalize`,
 `digest`, `describe`, `trace`, `verify`, `fork`, `compareBaseline`,
-`compareScenario`, `scenarioPatch` and `transition` (see
-[`src/service.ts`](src/service.ts)). Failures come back as typed JSON, for
-example `{"code":"Cycle",…,"ok":false}`.
+`compareScenario`, `scenarioPatch`, `transition`, `exportCsv`, `previewCsv`
+and `importCsv` (see [`src/service.ts`](src/service.ts) and
+[STAGE3.md](STAGE3.md#service-and-cli)). Failures come back as typed JSON,
+for example `{"code":"Cycle",…,"ok":false}`.
 
 ## Documents
 
@@ -190,7 +228,10 @@ example `{"code":"Cycle",…,"ok":false}`.
 - [STAGE1.md](STAGE1.md): the kernel, its checks and review points.
 - [STAGE2.md](STAGE2.md): the authored plan, edits, ChangeSets, baselines,
   scenarios, the CLI and portability.
-- [PROFILES.md](PROFILES.md): planned interchange profiles (spec only).
+- [STAGE3.md](STAGE3.md): CSV import and export, its exact grammar, problems
+  and checks.
+- [PROFILES.md](PROFILES.md): the original stage 0 interchange profiles,
+  locked. STAGE3.md replaces its CSV section.
 - [DEVIATIONS.md](DEVIATIONS.md): how discrepancies are recorded. None is
   open.
 - [LICENSES.md](LICENSES.md): provenance and third-party terms.

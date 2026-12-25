@@ -58,6 +58,7 @@ const HINTS: Record<string, string> = {
   BudgetTooSmall: "Raise the budget to at least the reported minimum.",
   InvalidState: "Supply a plan document that passes verifyIntegrity.",
   InvalidRequest: "Use a supported command and fields.",
+  ImportBlocked: "Fix the listed problems and preview the import again; nothing was changed.",
 };
 
 export class EditError extends Error {
@@ -544,8 +545,9 @@ export function transition(a: PlanDoc, b: PlanDoc, zones: ZoneRules): Edit[] {
 
   const fixed = new Set<string>();
   for (const [parent, list] of work.children) {
-    const kept = b.tasks.filter(task => task.parent === parent && list.includes(task.id)).map(task => task.id);
-    for (const id of increasing(kept, id => list.indexOf(id))) fixed.add(id);
+    const rank = new Map(list.map((id, i) => [id, i]));
+    const kept = b.tasks.filter(task => task.parent === parent && rank.has(task.id)).map(task => task.id);
+    for (const id of increasing(kept, id => rank.get(id)!)) fixed.add(id);
   }
   const previous = new Map<string | null, string>();
   for (const task of b.tasks) {
@@ -562,8 +564,9 @@ export function transition(a: PlanDoc, b: PlanDoc, zones: ZoneRules): Edit[] {
       emit({ op: "moveTask", task: task.id, parent: task.parent, index });
     }
   }
+  const originals = new Map(a.tasks.map(task => [task.id, task]));
   for (const task of b.tasks) {
-    const old = a.tasks.find(item => item.id === task.id);
+    const old = originals.get(task.id);
     if (!old || replaced.has(task.id)) continue;
     const change: Record<string, unknown> = {};
     for (const field of TASK_FIELDS) {
