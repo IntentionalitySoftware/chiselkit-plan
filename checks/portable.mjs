@@ -81,6 +81,17 @@ export function transcript(call) {
   value({ command: "transition", state: history[1], target: field });
   value({ command: "transition", state: field, target: history[1] });
   value({ command: "normalize", state: field });
+
+  const csv = value({ command: "exportCsv", state: source });
+  value({ command: "previewCsv", state: source, tasks: csv.tasks });
+  value({ command: "importCsv", state: blankPlan("release", office), tasks: csv.tasks.replace(/,predecessors,/, ",notes,"), links: csv.links });
+  const fieldCsv = value({ command: "exportCsv", state: field, bom: true });
+  value({ command: "previewCsv", state: field, tasks: fieldCsv.tasks.replace("\r\n", "\r\nextra,,\"Nouvelle tâche, «v2»\",task,site,1.5h,2026-03-10T10:00,\"t1 SS-30m; survey FF+1h\",,,,,,,\r\n"),
+    removeMissing: true });
+  value({ command: "importCsv", state: field, tasks: "id,duration\npour,3d\n" });
+  send({ command: "importCsv", state: field, tasks: "id,duration\npour,3d\n", removeMissing: true });
+  send({ command: "importCsv", state: source, tasks: "id,duration,predecessors\ndesign,3,ship\nship,0d,design\n" });
+  send({ command: "previewCsv", state: source, tasks: "id,title\n\"unterminated\n" });
   const text = lines.join("\n") + "\n";
   return { text, lines: lines.length, sha256: sha256(text) };
 }
