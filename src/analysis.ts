@@ -226,7 +226,7 @@ export function trace(doc: PlanDoc, ref: unknown, zones: ZoneRules): Result<Json
       calendar: close === row[8][0] ? null : { previousClose: close, startsAt: row[8][0] },
       chain: chain.reverse(),
     };
-  });
+  }) as Result<Json>;
 }
 
 function shaped(doc: unknown): boolean {

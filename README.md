@@ -122,7 +122,8 @@ example in working minutes.
 
 ## What does not exist
 
-- No hosted service, Worker deployment or UI.
+- No hosted service, Worker deployment or UI. The private Worker in
+  [WORKER.md](WORKER.md) runs only locally.
 - No published npm package. `package.json` is private. Code is imported
   from `src/` in a clone.
 - No Microsoft Project XML or iCalendar import or export. CSV is the only
@@ -137,10 +138,13 @@ example in working minutes.
 - No measured production limits. Plan is tested on small plans. The informal
   timings in [STAGE2.md](STAGE2.md#limits) and [STAGE3.md](STAGE3.md) are
   single local Node runs. CSV imports are capped at 10,000 rows per table.
-- Plan is shaped to sit behind
-  [ChiselKit Brain](https://github.com/IntentionalitySoftware/chiselkit-brain)
-  as a backend adapter. The adapter types are declared locally and Brain is not
-  imported.
+- No hosted Plan service. [WORKER.md](WORKER.md) describes a private Plan
+  Worker on
+  [ChiselKit Brain](https://github.com/IntentionalitySoftware/chiselkit-brain)'s
+  Durable Object adapter, pinned to a Brain commit in a separate `worker/`
+  package. It is checked only in a local `workerd` over a Service Binding and
+  has never been deployed. The core in `src/` still declares Brain's adapter
+  types locally and does not import Brain.
 
 ## Try it
 
@@ -232,6 +236,8 @@ for example `{"code":"Cycle",…,"ok":false}`.
   and checks.
 - [PROFILES.md](PROFILES.md): the original stage 0 interchange profiles,
   locked. STAGE3.md replaces its CSV section.
+- [WORKER.md](WORKER.md): the private Brain-backed Worker, its local checks
+  and the remaining Brain gaps.
 - [DEVIATIONS.md](DEVIATIONS.md): how discrepancies are recorded. None is
   open.
 - [LICENSES.md](LICENSES.md): provenance and third-party terms.

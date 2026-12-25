@@ -1,0 +1,16 @@
+{
+  "name": "chiselkit-plan-worker",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "check": "node check.mjs"
+  },
+  "devDependencies": {
+    "@chiselkit/brain": "git+https://github.com/IntentionalitySoftware/chiselkit-brain.git#805908b48a58866096b59e4d87d687b60f2e6ec5",
+    "@cloudflare/workers-types": "5.20261209.1",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3",
+    "workerd": "1.20261209.1"
+  }
+}
