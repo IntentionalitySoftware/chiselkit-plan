@@ -39,10 +39,10 @@ model of the authored plan. After every batch it checks:
 
 The permanent demo (`checks/demo.mjs`) is checked against handwritten values.
 
-`checks/portability.mjs` produces one transcript of 39 canonical responses
+`checks/portability.mjs` produces one transcript of 48 canonical responses
 (`checks/portable.mjs`: demo, describe/trace/verify, conflicts, typed
 failures, a Chicago spring split-shift plan with all link types, a calendar
-change and transitions) and requires identical bytes in Node in-process,
+change and transitions, then nine [stage 3](STAGE3.md) CSV requests) and requires identical bytes in Node in-process,
 Node CLI/stdio, Bun in-process, Bun CLI/stdio, TypeScript-emitted JS in Node,
 local `workerd` and headless Chrome. Missing runtimes are reported as skipped.
 Set `BUN`, `WORKERD` or `CHROME`, or unpack Bun under the gitignored `.tools/`.

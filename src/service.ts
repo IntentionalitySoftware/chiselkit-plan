@@ -3,6 +3,7 @@ import { canonical, type Json } from "./canonical.ts";
 import { applyEdits } from "./changes.ts";
 import { EditError, transition, type Edit, type Failure } from "./edits.ts";
 import { digest, normalize, project, type PlanDoc } from "./model.ts";
+import { exportCsv, importCsv, previewCsv, type CsvFiles } from "./interchange.ts";
 import { modernZones } from "./zones.ts";
 
 type Request = Record<string, Json>;
@@ -14,6 +15,16 @@ function state(request: Request, field: string): PlanDoc {
   const report = verifyIntegrity(doc, zones) as { ok: boolean; problems: Json[] };
   if (!report.ok) throw new EditError("InvalidState", { field, problems: report.problems });
   return doc;
+}
+
+function files(request: Request): CsvFiles {
+  const result: Record<string, unknown> = {};
+  for (const key of ["tasks", "links"]) if (request[key] !== undefined) result[key] = request[key];
+  return result as CsvFiles;
+}
+
+function csvOptions(request: Request) {
+  return request["removeMissing"] === undefined ? {} : { removeMissing: request["removeMissing"] as boolean };
 }
 
 function run(request: Request): unknown {
@@ -35,6 +46,12 @@ function run(request: Request): unknown {
     case "compareBaseline": return compareBaseline(state(request, "state"), request["name"] as string, zones);
     case "compareScenario": return compareScenario(state(request, "source"), state(request, "scenario"), zones);
     case "scenarioPatch": return scenarioPatch(state(request, "source"), state(request, "scenario"), zones);
+    case "exportCsv": return exportCsv(state(request, "state"), zones, request["bom"] === undefined ? {} : { bom: request["bom"] as boolean });
+    case "previewCsv": return previewCsv(state(request, "state"), files(request), zones, csvOptions(request));
+    case "importCsv": {
+      const options = { ...csvOptions(request), ...request["diffLimit"] === undefined ? {} : { diffLimit: request["diffLimit"] as number } };
+      return importCsv(state(request, "state"), files(request), zones, options);
+    }
     case "transition": return { ok: true, value: transition(state(request, "state"), state(request, "target"), zones) };
     default: throw new EditError("InvalidRequest", { reason: "command" });
   }
